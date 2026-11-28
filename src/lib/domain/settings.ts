@@ -1,6 +1,7 @@
 import type { AppRole } from "./roles";
 import { DEFAULT_TEACHER_NAME } from "./roles";
 import { isValidPhone, normalizeDigits } from "./validation";
+import { toLatinDigits } from "./persian";
 
 export type SettingKey =
   | "teacher_display_name"
