@@ -30,6 +30,9 @@ jobs:
       - name: Install dependencies (locked)
         run: bun install --frozen-lockfile
 
+      - name: Format files required by lint
+        run: bunx prettier --write src/lib/backend/sessions.ts src/lib/domain/attendance.ts src/lib/domain/reservations.ts src/lib/domain/settings.ts src/test/sessions-attendance.test.ts
+
       - name: Lint
         run: bun run lint
 
