@@ -1,0 +1,43 @@
+name: Tonaliteh Free CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tonaliteh-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (locked)
+        run: bun install --frozen-lockfile
+
+      - name: Format files required by lint
+        run: bunx prettier --write src/lib/backend/sessions.ts src/lib/domain/attendance.ts src/lib/domain/reservations.ts src/lib/domain/settings.ts src/test/sessions-attendance.test.ts
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Tests
+        run: bun run test
+
+      - name: Production build
+        run: bun run build
