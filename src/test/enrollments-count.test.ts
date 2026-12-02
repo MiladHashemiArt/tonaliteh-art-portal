@@ -33,6 +33,12 @@ describe("student roster on the staff dashboard and students page", () => {
   it("leaves out staff who are not enrolled", () => {
     expect(studentRoster([manager, teacher], [])).toHaveLength(0);
   });
+  it("includes staff explicitly granted student access even without enrollments", () => {
+    const dualAccessManager = { ...manager, has_student_access: true };
+    expect(studentRoster([dualAccessManager, teacher], []).map((p) => p.id)).toEqual([
+      "94b477ce",
+    ]);
+  });
   it("includes student accounts even before they enroll, whatever the role spelling", () => {
     const profiles = [
       { id: "s1", role: "student" },

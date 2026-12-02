@@ -31,7 +31,7 @@ export function useSignOut() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, profile, profileError, role } = useAppSession();
+  const { user, profile, profileError, role, hasStudentAccess } = useAppSession();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const signOut = useSignOut();
@@ -93,8 +93,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [queryClient, user.id]);
 
-  const nav = navFor(role);
-  const tabs = mobileTabsFor(role);
+  const onStudentPanel = pathname === "/app/student" || pathname.startsWith("/app/student/");
+  const activeRole = onStudentPanel && hasStudentAccess ? "student" : role;
+  const nav = onStudentPanel && hasStudentAccess ? navFor("student") : navFor(role, hasStudentAccess);
+  const tabs = onStudentPanel && hasStudentAccess ? mobileTabsFor("student") : mobileTabsFor(role, hasStudentAccess);
   const displayName =
     role === "student"
       ? profile?.full_name || "هنرجوی عزیز"
@@ -116,8 +118,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark className="text-xl leading-none" />
           </Link>
           <span className="hidden rounded-full bg-bronze-soft px-2.5 py-0.5 text-xs text-accent-foreground sm:inline">
-            {ROLE_LABEL[role]}
+            {onStudentPanel && hasStudentAccess && role !== "student" ? "پنل هنرجویی" : ROLE_LABEL[activeRole]}
           </span>
+          {hasStudentAccess && role !== "student" && (
+            <span className="hidden rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground md:inline">
+              دسترسی هنرجویی
+            </span>
+          )}
 
           <nav aria-label="منوی اصلی" className="ms-6 hidden flex-1 items-center gap-1 lg:flex">
             {nav

@@ -25,12 +25,17 @@ export function studentsByClass(
  * Profiles shown and counted as students: every student-role account (unknown or empty roles
  * count as student, matching normalizeRole) plus any teacher/manager who holds an enrollment.
  */
-export function studentRoster<P extends Pick<ProfileRow, "id" | "role">>(
+export function studentRoster<
+  P extends Pick<ProfileRow, "id" | "role"> & { has_student_access?: boolean },
+>(
   profiles: P[],
   enrollments: Pick<EnrollmentRow, "student_id">[],
 ): P[] {
   const enrolled = new Set(enrolledStudentIds(enrollments));
   return profiles.filter(
-    (profile) => normalizeRole(profile.role) === "student" || enrolled.has(String(profile.id)),
+    (profile) =>
+      normalizeRole(profile.role) === "student" ||
+      profile.has_student_access === true ||
+      enrolled.has(String(profile.id)),
   );
 }

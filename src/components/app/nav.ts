@@ -1,6 +1,7 @@
 import {
   Bell,
   CalendarDays,
+  GraduationCap,
   CalendarX2,
   CreditCard,
   Home,
@@ -37,16 +38,20 @@ const STAFF_NAV: NavItem[] = [
   { to: "/app/profile", label: "پروفایل", icon: UserRound },
 ];
 
-export function navFor(role: AppRole): NavItem[] {
+export function navFor(role: AppRole, hasStudentAccess = role === "student"): NavItem[] {
   if (role === "student") return STUDENT_NAV;
-  if (role === "manager")
-    return STAFF_NAV.map((i) => (i.to === "/app/teacher" ? { ...i, to: "/app/manager" } : i));
-  return STAFF_NAV;
+  const staffNav =
+    role === "manager"
+      ? STAFF_NAV.map((i) => (i.to === "/app/teacher" ? { ...i, to: "/app/manager" } : i))
+      : STAFF_NAV;
+  return hasStudentAccess
+    ? [{ to: "/app/student", label: "پنل هنرجویی", icon: GraduationCap }, ...staffNav]
+    : staffNav;
 }
 
 /** Up to four primary tabs on the phone bottom bar; the rest live under "more". */
-export function mobileTabsFor(role: AppRole): NavItem[] {
-  return navFor(role).slice(0, 4);
+export function mobileTabsFor(role: AppRole, hasStudentAccess = role === "student"): NavItem[] {
+  return navFor(role, hasStudentAccess).slice(0, 4);
 }
 
 export function isActivePath(pathname: string, item: NavItem): boolean {

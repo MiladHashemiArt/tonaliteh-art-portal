@@ -47,7 +47,7 @@ function toForm(p: ProfileRow | null | undefined): ProfileForm {
 }
 
 function ProfilePage() {
-  const { user, role } = useAppSession();
+  const { user, role, hasStudentAccess } = useAppSession();
   const profile = useQuery(profileQuery(user.id));
   const signOut = useSignOut();
 
@@ -89,7 +89,7 @@ function ProfilePage() {
                 <dt className="text-muted-foreground">نقش</dt>
                 <dd className="inline-flex items-center gap-1.5 font-medium">
                   <ShieldCheck className="size-4 text-bronze" aria-hidden />
-                  {ROLE_LABEL[role]}
+                  {hasStudentAccess && role !== "student" ? `${ROLE_LABEL[role]} و هنرجو` : ROLE_LABEL[role]}
                 </dd>
               </div>
               {profile.data?.created_at && (

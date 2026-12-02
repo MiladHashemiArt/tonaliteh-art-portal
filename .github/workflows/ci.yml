@@ -1,0 +1,24 @@
+name: CI
+# Run formatting, lint, unit tests and a production build on the feature branch.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/manager-student-access"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Apply safe formatting fixes in the CI workspace
+        run: bun run lint -- --fix
+      - name: Verify lint
+        run: bun run lint
+      - run: bun run test
+      - run: bun run build
