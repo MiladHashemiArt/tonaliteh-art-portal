@@ -1,4 +1,5 @@
 name: CI
+# Run formatting, lint, unit tests and a production build on the feature branch.
 
 on:
   pull_request:
