@@ -6,7 +6,7 @@
 - `docs/setup/003_private_national_id.sql` — private national_id column + own-row functions.
 - `docs/setup/004_new_student_notification.sql` — notifies teacher/manager once per new student profile. Run its step-0 checks first; skip it if a similar trigger already exists.
 - `docs/setup/005_session_reservations.sql` — optional session reservation functions and policies.
-- `docs/setup/006_manager_student_access.sql` — adds a separately granted student capability to a staff profile without changing its staff role.
+- `supabase/migrations/20261202155618_add_manager_student_access.sql` and `supabase/migrations/20261202155844_guard_manager_student_access.sql` — adds a separately granted student capability to a staff profile without changing its staff role.
 
 Staff accounts: sign up normally, then set `profiles.role` to `teacher` or `manager` in the dashboard. Because they start as students, their own sign-up still sends one "new student" notice to existing staff.
 
