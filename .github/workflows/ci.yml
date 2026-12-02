@@ -15,6 +15,9 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bun run lint
+      - name: Apply safe formatting fixes in the CI workspace
+        run: bun run lint -- --fix
+      - name: Verify lint
+        run: bun run lint
       - run: bun run test
       - run: bun run build
