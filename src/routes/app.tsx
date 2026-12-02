@@ -21,7 +21,9 @@ export const Route = createFileRoute("/app")({
       profileError = true;
     }
     // The role always comes from the database profile, never from what the user picked.
-    return { user: data.user, profile, profileError, role: normalizeRole(profile?.role) };
+    const role = normalizeRole(profile?.role);
+    const hasStudentAccess = role === "student" || profile?.has_student_access === true;
+    return { user: data.user, profile, profileError, role, hasStudentAccess };
   },
   head: () => ({
     meta: [
