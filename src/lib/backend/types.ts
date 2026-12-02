@@ -17,6 +17,7 @@ export type ProfileRow = {
   full_name: string | null;
   phone: string | null;
   role: string | null;
+  has_student_access: boolean;
   created_at: string;
   home_address: string | null;
   avatar_path: string | null;
