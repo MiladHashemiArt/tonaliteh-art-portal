@@ -25,7 +25,9 @@ export function studentsByClass(
  * Profiles shown and counted as students: every student-role account (unknown or empty roles
  * count as student, matching normalizeRole) plus any teacher/manager who holds an enrollment.
  */
-export function studentRoster<P extends Pick<ProfileRow, "id" | "role" | "has_student_access">>(
+export function studentRoster<
+  P extends Pick<ProfileRow, "id" | "role"> & { has_student_access?: boolean },
+>(
   profiles: P[],
   enrollments: Pick<EnrollmentRow, "student_id">[],
 ): P[] {
