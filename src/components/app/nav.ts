@@ -45,7 +45,7 @@ export function navFor(role: AppRole, hasStudentAccess = role === "student"): Na
       ? STAFF_NAV.map((i) => (i.to === "/app/teacher" ? { ...i, to: "/app/manager" } : i))
       : STAFF_NAV;
   return hasStudentAccess
-    ? [{ to: "/app/student", label: "پنل هنرجویی", icon: GraduationCap }, ...staffNav.slice(1)]
+    ? [{ to: "/app/student", label: "پنل هنرجویی", icon: GraduationCap }, ...staffNav]
     : staffNav;
 }
 
