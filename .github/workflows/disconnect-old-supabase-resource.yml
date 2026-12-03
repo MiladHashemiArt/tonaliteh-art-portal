@@ -1,0 +1,24 @@
+name: Disconnect old Supabase Vercel resource
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disconnect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Disconnect only the obsolete resource from Tonaliteh
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Add the VERCEL_TOKEN repository secret before running this workflow."
+            exit 1
+          fi
+          vercel integration-resource disconnect supabase-emerald-curtain tonaliteh --yes --scope tonaliteh
