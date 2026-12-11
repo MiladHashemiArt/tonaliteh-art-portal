@@ -26,6 +26,7 @@ import { Route as AppStaffAttendanceRouteImport } from './routes/app.staff.atten
 import { Route as AppStaffClassesRouteImport } from './routes/app.staff.classes'
 import { Route as AppStaffPaymentsRouteImport } from './routes/app.staff.payments'
 import { Route as AppStaffPortfolioRouteImport } from './routes/app.staff.portfolio'
+import { Route as AppStaffSessionsRouteImport } from './routes/app.staff.sessions'
 import { Route as AppStaffSettingsRouteImport } from './routes/app.staff.settings'
 import { Route as AppStaffStudentsRouteImport } from './routes/app.staff.students'
 import { Route as AppStudentIndexRouteImport } from './routes/app.student.index'
@@ -33,6 +34,7 @@ import { Route as AppStudentAbsencesRouteImport } from './routes/app.student.abs
 import { Route as AppStudentMessagesRouteImport } from './routes/app.student.messages'
 import { Route as AppStudentPaymentsRouteImport } from './routes/app.student.payments'
 import { Route as AppStudentPortfolioRouteImport } from './routes/app.student.portfolio'
+import { Route as AppStudentReservationsRouteImport } from './routes/app.student.reservations'
 import { Route as AppStudentScheduleRouteImport } from './routes/app.student.schedule'
 import { Route as AppStaffStudentsStudentIdRouteImport } from './routes/app.staff.students_.$studentId'
 
@@ -121,6 +123,11 @@ const AppStaffPortfolioRoute = AppStaffPortfolioRouteImport.update({
   path: '/portfolio',
   getParentRoute: () => AppStaffRoute,
 } as any)
+const AppStaffSessionsRoute = AppStaffSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => AppStaffRoute,
+} as any)
 const AppStaffSettingsRoute = AppStaffSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -156,6 +163,11 @@ const AppStudentPortfolioRoute = AppStudentPortfolioRouteImport.update({
   path: '/portfolio',
   getParentRoute: () => AppStudentRoute,
 } as any)
+const AppStudentReservationsRoute = AppStudentReservationsRouteImport.update({
+  id: '/reservations',
+  path: '/reservations',
+  getParentRoute: () => AppStudentRoute,
+} as any)
 const AppStudentScheduleRoute = AppStudentScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
@@ -186,12 +198,14 @@ export interface FileRoutesByFullPath {
   '/app/staff/classes': typeof AppStaffClassesRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/portfolio': typeof AppStaffPortfolioRoute
+  '/app/staff/sessions': typeof AppStaffSessionsRoute
   '/app/staff/settings': typeof AppStaffSettingsRoute
   '/app/staff/students': typeof AppStaffStudentsRoute
   '/app/student/absences': typeof AppStudentAbsencesRoute
   '/app/student/messages': typeof AppStudentMessagesRoute
   '/app/student/payments': typeof AppStudentPaymentsRoute
   '/app/student/portfolio': typeof AppStudentPortfolioRoute
+  '/app/student/reservations': typeof AppStudentReservationsRoute
   '/app/student/schedule': typeof AppStudentScheduleRoute
   '/app/student/': typeof AppStudentIndexRoute
   '/app/staff/students/$studentId': typeof AppStaffStudentsStudentIdRoute
@@ -212,12 +226,14 @@ export interface FileRoutesByTo {
   '/app/staff/classes': typeof AppStaffClassesRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/portfolio': typeof AppStaffPortfolioRoute
+  '/app/staff/sessions': typeof AppStaffSessionsRoute
   '/app/staff/settings': typeof AppStaffSettingsRoute
   '/app/staff/students': typeof AppStaffStudentsRoute
   '/app/student/absences': typeof AppStudentAbsencesRoute
   '/app/student/messages': typeof AppStudentMessagesRoute
   '/app/student/payments': typeof AppStudentPaymentsRoute
   '/app/student/portfolio': typeof AppStudentPortfolioRoute
+  '/app/student/reservations': typeof AppStudentReservationsRoute
   '/app/student/schedule': typeof AppStudentScheduleRoute
   '/app/student': typeof AppStudentIndexRoute
   '/app/staff/students/$studentId': typeof AppStaffStudentsStudentIdRoute
@@ -241,12 +257,14 @@ export interface FileRoutesById {
   '/app/staff/classes': typeof AppStaffClassesRoute
   '/app/staff/payments': typeof AppStaffPaymentsRoute
   '/app/staff/portfolio': typeof AppStaffPortfolioRoute
+  '/app/staff/sessions': typeof AppStaffSessionsRoute
   '/app/staff/settings': typeof AppStaffSettingsRoute
   '/app/staff/students': typeof AppStaffStudentsRoute
   '/app/student/absences': typeof AppStudentAbsencesRoute
   '/app/student/messages': typeof AppStudentMessagesRoute
   '/app/student/payments': typeof AppStudentPaymentsRoute
   '/app/student/portfolio': typeof AppStudentPortfolioRoute
+  '/app/student/reservations': typeof AppStudentReservationsRoute
   '/app/student/schedule': typeof AppStudentScheduleRoute
   '/app/student/': typeof AppStudentIndexRoute
   '/app/staff/students_/$studentId': typeof AppStaffStudentsStudentIdRoute
@@ -271,12 +289,14 @@ export interface FileRouteTypes {
     | '/app/staff/classes'
     | '/app/staff/payments'
     | '/app/staff/portfolio'
+    | '/app/staff/sessions'
     | '/app/staff/settings'
     | '/app/staff/students'
     | '/app/student/absences'
     | '/app/student/messages'
     | '/app/student/payments'
     | '/app/student/portfolio'
+    | '/app/student/reservations'
     | '/app/student/schedule'
     | '/app/student/'
     | '/app/staff/students/$studentId'
@@ -297,12 +317,14 @@ export interface FileRouteTypes {
     | '/app/staff/classes'
     | '/app/staff/payments'
     | '/app/staff/portfolio'
+    | '/app/staff/sessions'
     | '/app/staff/settings'
     | '/app/staff/students'
     | '/app/student/absences'
     | '/app/student/messages'
     | '/app/student/payments'
     | '/app/student/portfolio'
+    | '/app/student/reservations'
     | '/app/student/schedule'
     | '/app/student'
     | '/app/staff/students/$studentId'
@@ -325,12 +347,14 @@ export interface FileRouteTypes {
     | '/app/staff/classes'
     | '/app/staff/payments'
     | '/app/staff/portfolio'
+    | '/app/staff/sessions'
     | '/app/staff/settings'
     | '/app/staff/students'
     | '/app/student/absences'
     | '/app/student/messages'
     | '/app/student/payments'
     | '/app/student/portfolio'
+    | '/app/student/reservations'
     | '/app/student/schedule'
     | '/app/student/'
     | '/app/staff/students_/$studentId'
@@ -464,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffPortfolioRouteImport
       parentRoute: typeof AppStaffRoute
     }
+    '/app/staff/sessions': {
+      id: '/app/staff/sessions'
+      path: '/sessions'
+      fullPath: '/app/staff/sessions'
+      preLoaderRoute: typeof AppStaffSessionsRouteImport
+      parentRoute: typeof AppStaffRoute
+    }
     '/app/staff/settings': {
       id: '/app/staff/settings'
       path: '/settings'
@@ -513,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStudentPortfolioRouteImport
       parentRoute: typeof AppStudentRoute
     }
+    '/app/student/reservations': {
+      id: '/app/student/reservations'
+      path: '/reservations'
+      fullPath: '/app/student/reservations'
+      preLoaderRoute: typeof AppStudentReservationsRouteImport
+      parentRoute: typeof AppStudentRoute
+    }
     '/app/student/schedule': {
       id: '/app/student/schedule'
       path: '/schedule'
@@ -536,6 +574,7 @@ interface AppStaffRouteChildren {
   AppStaffClassesRoute: typeof AppStaffClassesRoute
   AppStaffPaymentsRoute: typeof AppStaffPaymentsRoute
   AppStaffPortfolioRoute: typeof AppStaffPortfolioRoute
+  AppStaffSessionsRoute: typeof AppStaffSessionsRoute
   AppStaffSettingsRoute: typeof AppStaffSettingsRoute
   AppStaffStudentsRoute: typeof AppStaffStudentsRoute
   AppStaffStudentsStudentIdRoute: typeof AppStaffStudentsStudentIdRoute
@@ -547,6 +586,7 @@ const AppStaffRouteChildren: AppStaffRouteChildren = {
   AppStaffClassesRoute: AppStaffClassesRoute,
   AppStaffPaymentsRoute: AppStaffPaymentsRoute,
   AppStaffPortfolioRoute: AppStaffPortfolioRoute,
+  AppStaffSessionsRoute: AppStaffSessionsRoute,
   AppStaffSettingsRoute: AppStaffSettingsRoute,
   AppStaffStudentsRoute: AppStaffStudentsRoute,
   AppStaffStudentsStudentIdRoute: AppStaffStudentsStudentIdRoute,
@@ -561,6 +601,7 @@ interface AppStudentRouteChildren {
   AppStudentMessagesRoute: typeof AppStudentMessagesRoute
   AppStudentPaymentsRoute: typeof AppStudentPaymentsRoute
   AppStudentPortfolioRoute: typeof AppStudentPortfolioRoute
+  AppStudentReservationsRoute: typeof AppStudentReservationsRoute
   AppStudentScheduleRoute: typeof AppStudentScheduleRoute
   AppStudentIndexRoute: typeof AppStudentIndexRoute
 }
@@ -570,6 +611,7 @@ const AppStudentRouteChildren: AppStudentRouteChildren = {
   AppStudentMessagesRoute: AppStudentMessagesRoute,
   AppStudentPaymentsRoute: AppStudentPaymentsRoute,
   AppStudentPortfolioRoute: AppStudentPortfolioRoute,
+  AppStudentReservationsRoute: AppStudentReservationsRoute,
   AppStudentScheduleRoute: AppStudentScheduleRoute,
   AppStudentIndexRoute: AppStudentIndexRoute,
 }
