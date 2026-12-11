@@ -4,97 +4,58 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
+import { JalaliDatePicker } from "@/components/app/JalaliDatePicker";
 import { PageHeader, Section } from "@/components/app/PageHeader";
 import { ProfileAvatar } from "@/components/app/ProfileAvatar";
 import { sessionTimeRange } from "@/components/app/SessionLine";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/app/states";
+import { AttendanceAdjustments } from "@/components/staff/AttendanceAdjustments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/lib/backend/client";
 import {
+  allAbsencesQuery,
   allEnrollmentsQuery,
   allProfilesQuery,
   friendlyError,
   sessionsQuery,
 } from "@/lib/backend/queries";
-import type { AttendanceRecordRow, ClassSessionRow, ProfileRow } from "@/lib/backend/types";
-import { formatDateFa, toPersianDigits } from "@/lib/domain/persian";
-import { normalizeWeekday, sessionTitle, sortSessions, weekdayLabel } from "@/lib/domain/schedule";
+import { occurrenceForQuery, reservationsForQuery } from "@/lib/backend/sessions";
+import type { AttendanceRecordRow, ProfileRow } from "@/lib/backend/types";
+import {
+  ATTENDANCE_STATUS_LABEL,
+  buildRoster,
+  initialStatus,
+} from "@/lib/domain/attendance";
+import { formatDateFa, todayIsoTehran, toPersianDigits } from "@/lib/domain/persian";
+import { isActiveReservation } from "@/lib/domain/reservations";
+import { occursOn, sessionTitle, sortSessions, weekdayLabel } from "@/lib/domain/schedule";
 
 type Status = AttendanceRecordRow["status"];
 const db = supabase as unknown as SupabaseClient;
-const labels: Record<Status, string> = {
-  pending: "ثبت‌نشده",
-  present: "حاضر",
-  prior_notice_absence: "غیبت با اطلاع",
-  no_notice_absence: "غیبت بدون اطلاع",
-};
+const labels = ATTENDANCE_STATUS_LABEL;
 const styles: Record<Status, string> = {
   pending: "border-border bg-muted text-muted-foreground",
   present: "border-emerald-300 bg-emerald-50 text-emerald-800",
   prior_notice_absence: "border-amber-300 bg-amber-50 text-amber-800",
   no_notice_absence: "border-rose-300 bg-rose-50 text-rose-800",
 };
-function todayInTehran() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Tehran",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-const persianCalendar = new Intl.DateTimeFormat("en-US-u-ca-persian", {
-  timeZone: "UTC",
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-});
-const PERSIAN_MONTHS = [
-  "فروردین",
-  "اردیبهشت",
-  "خرداد",
-  "تیر",
-  "مرداد",
-  "شهریور",
-  "مهر",
-  "آبان",
-  "آذر",
-  "دی",
-  "بهمن",
-  "اسفند",
-];
-function jalaliParts(iso: string) {
-  const parts = Object.fromEntries(
-    persianCalendar
-      .formatToParts(new Date(iso + "T12:00:00Z"))
-      .map((part) => [part.type, part.value]),
-  );
-  return { year: Number(parts["year"]), month: Number(parts["month"]), day: Number(parts["day"]) };
-}
-function jalaliYearDates(year: number) {
-  const start = Date.UTC(year + 621, 2, 19);
-  return Array.from({ length: 370 }, (_, index) => {
-    const date = new Date(start + index * 86400000);
-    const iso = date.toISOString().slice(0, 10);
-    return { iso, ...jalaliParts(iso) };
-  }).filter((item) => item.year === year);
-}
-function scheduledOn(session: ClassSessionRow, isoDate: string) {
-  const weekday = normalizeWeekday(session.class_day);
-  const day = new Date(isoDate + "T12:00:00");
-  if (weekday === null || Number.isNaN(day.getTime()) || day.getDay() !== weekday) return false;
-  const weeks = session.recurrence_weeks ?? 1;
-  if (weeks <= 1) return !session.session_date || session.session_date === isoDate;
-  if (!session.recurrence_anchor_date) return false;
-  const anchor = new Date(session.recurrence_anchor_date + "T12:00:00");
-  anchor.setDate(anchor.getDate() + weekday - anchor.getDay());
-  const weeksFromAnchor = Math.round((day.getTime() - anchor.getTime()) / 604800000);
-  return weeksFromAnchor >= 0 && weeksFromAnchor % weeks === 0;
-}
 
 export const Route = createFileRoute("/app/staff/attendance")({
-  head: () => ({ meta: [{ title: "حضور و غیاب | تنالیته" }] }),
+  head: () => ({
+    meta: [
+      { title: "حضور و غیاب | تنالیته" },
+      {
+        name: "description",
+        content: "ثبت حضور و غیاب، غیبت با اطلاع و حضور اضافهٔ هنرجویان در جلسات تنالیته.",
+      },
+      { property: "og:title", content: "حضور و غیاب | تنالیته" },
+      { property: "og:description", content: "مدیریت حضور هنرجویان در جلسات تنالیته." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
   component: StaffAttendancePage,
 });
 
@@ -103,30 +64,40 @@ function StaffAttendancePage() {
   const sessions = useQuery(sessionsQuery());
   const enrollments = useQuery(allEnrollmentsQuery());
   const profiles = useQuery(allProfilesQuery());
-  const [date, setDate] = useState(todayInTehran);
-  const jalali = jalaliParts(date);
-  const yearDates = useMemo(() => jalaliYearDates(jalali.year), [jalali.year]);
-  const selectedMonth = yearDates.filter((item) => item.month === jalali.month);
-  const monthNames = PERSIAN_MONTHS.map((label, index) => ({ value: index + 1, label }));
+  const absences = useQuery(allAbsencesQuery());
+  const [date, setDate] = useState(todayIsoTehran);
   const [classId, setClassId] = useState("");
   const [drafts, setDrafts] = useState<Record<string, { status: Status; note: string }>>({});
   const active = useMemo(
     () => sortSessions((sessions.data ?? []).filter((s) => s.is_active !== false)),
     [sessions.data],
   );
-  const daySessions = useMemo(() => active.filter((s) => scheduledOn(s, date)), [active, date]);
+  const daySessions = useMemo(() => active.filter((s) => occursOn(s, date)), [active, date]);
   const session = daySessions.find((s) => String(s.id) === classId) ?? daySessions[0];
   const selectedId = session ? String(session.id) : "";
+  const occurrenceQuery = useQuery(occurrenceForQuery(selectedId, date));
+  const occurrence = occurrenceQuery.data ?? undefined;
+  const reservationsQuery = useQuery(
+    reservationsForQuery(occurrence ? [String(occurrence.id)] : []),
+  );
+
   const roster = useMemo(() => {
-    const ids = new Set(
-      (enrollments.data ?? [])
-        .filter((e) => String(e.class_id) === selectedId)
-        .map((e) => String(e.student_id)),
-    );
-    return (profiles.data ?? [])
-      .filter((p) => ids.has(String(p.id)))
-      .sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "", "fa"));
-  }, [enrollments.data, profiles.data, selectedId]);
+    const enrolledIds = (enrollments.data ?? [])
+      .filter((row) => String(row.class_id) === selectedId)
+      .map((row) => String(row.student_id));
+    const reservedIds = (reservationsQuery.data ?? [])
+      .filter(isActiveReservation)
+      .map((row) => String(row.student_id));
+    return buildRoster({
+      profiles: profiles.data ?? [],
+      enrolledIds,
+      reservedIds,
+      absences: absences.data ?? [],
+      classId: selectedId,
+      date,
+    });
+  }, [enrollments.data, reservationsQuery.data, profiles.data, absences.data, selectedId, date]);
+
   const attendance = useQuery({
     queryKey: ["attendance_records", selectedId, date],
     enabled: Boolean(selectedId && date),
@@ -147,17 +118,14 @@ function StaffAttendancePage() {
     [attendance.data],
   );
   const attendanceCounts = useMemo(() => {
-    const rows = attendance.data ?? [];
+    const rows = roster.map((entry) => byStudent.get(String(entry.profile.id)));
     return {
-      present: rows.filter((row) => row.status === "present").length,
-      prior: rows.filter((row) => row.status === "prior_notice_absence").length,
-      absent: rows.filter((row) => row.status === "no_notice_absence").length,
-      pending: roster.filter((student) => {
-        const status = byStudent.get(String(student.id))?.status;
-        return !status || status === "pending";
-      }).length,
+      present: rows.filter((row) => row?.status === "present").length,
+      prior: rows.filter((row) => row?.status === "prior_notice_absence").length,
+      absent: rows.filter((row) => row?.status === "no_notice_absence").length,
+      pending: rows.filter((row) => !row?.status || row.status === "pending").length,
     };
-  }, [attendance.data, roster, byStudent]);
+  }, [roster, byStudent]);
   const save = useMutation({
     mutationFn: async ({
       student,
@@ -190,8 +158,21 @@ function StaffAttendancePage() {
     },
     onError: (error) => toast.error(friendlyError(error)),
   });
-  const loading = sessions.isPending || enrollments.isPending || profiles.isPending;
-  const error = sessions.error || enrollments.error || profiles.error || attendance.error;
+  const loading =
+    sessions.isPending ||
+    enrollments.isPending ||
+    profiles.isPending ||
+    absences.isPending ||
+    occurrenceQuery.isPending ||
+    (occurrence ? reservationsQuery.isPending : false);
+  const error =
+    sessions.error ||
+    enrollments.error ||
+    profiles.error ||
+    absences.error ||
+    occurrenceQuery.error ||
+    reservationsQuery.error ||
+    attendance.error;
   const missingAnchor = active.some(
     (s) => (s.recurrence_weeks ?? 1) > 1 && !s.recurrence_anchor_date,
   );
@@ -202,7 +183,7 @@ function StaffAttendancePage() {
         back={{ to: "/app", label: "بازگشت به پنل" }}
         eyebrow="مدیریت آموزشی"
         title="حضور و غیاب"
-        description="وضعیت هر هنرجو را برای جلسهٔ مشخص ثبت کنید؛ ثبت‌نشدن به‌معنای غیبت نیست."
+        description="فهرست از ثبت‌نام هفتگی و رزرو همان جلسه ساخته می‌شود؛ غیبت‌های اعلام‌شده برای بررسی شما پیش‌فرض می‌شوند."
       />
       <Section title="انتخاب تاریخ و جلسه">
         <div className="surface grid gap-4 p-4 sm:grid-cols-2">
@@ -210,75 +191,17 @@ function StaffAttendancePage() {
             <label htmlFor="attendance-date" className="text-sm font-medium">
               تاریخ جلسه
             </label>
-            <div className="grid grid-cols-3 gap-2" dir="rtl">
-              <select
-                aria-label="سال شمسی"
-                className="h-11 min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
-                value={jalali.year}
-                onChange={(e) => {
-                  const nextYear = Number(e.target.value);
-                  const nextDate =
-                    jalaliYearDates(nextYear).find(
-                      (item) => item.month === jalali.month && item.day === jalali.day,
-                    ) ?? jalaliYearDates(nextYear)[0];
-                  if (nextDate) {
-                    setDate(nextDate.iso);
-                    setClassId("");
-                    setDrafts({});
-                  }
-                }}
-              >
-                {Array.from({ length: 7 }, (_, index) => jalali.year - 3 + index).map((year) => (
-                  <option key={year} value={year}>
-                    {toPersianDigits(year)}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="ماه شمسی"
-                className="h-11 min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
-                value={jalali.month}
-                onChange={(e) => {
-                  const month = Number(e.target.value);
-                  const monthDates = yearDates.filter((item) => item.month === month);
-                  const nextDate = monthDates.find((item) => item.day === jalali.day);
-                  const fallback = monthDates.at(-1);
-                  if (nextDate || fallback) {
-                    setDate((nextDate ?? fallback)!.iso);
-                    setClassId("");
-                    setDrafts({});
-                  }
-                }}
-              >
-                {monthNames.map((month) => (
-                  <option key={month.value} value={month.value}>
-                    {month.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="روز ماه شمسی"
-                className="h-11 min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
-                value={jalali.day}
-                onChange={(e) => {
-                  const nextDate = selectedMonth.find(
-                    (item) => item.day === Number(e.target.value),
-                  );
-                  if (nextDate) {
-                    setDate(nextDate.iso);
-                    setClassId("");
-                    setDrafts({});
-                  }
-                }}
-              >
-                {selectedMonth.map((item) => (
-                  <option key={item.day} value={item.day}>
-                    {toPersianDigits(item.day)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="text-xs text-muted-foreground">{date ? formatDateFa(date, true) : ""}</p>
+            <JalaliDatePicker
+              id="attendance-date"
+              value={date}
+              onChange={(value) => {
+                setDate(value);
+                setClassId("");
+                setDrafts({});
+              }}
+              label="انتخاب تاریخ جلسه"
+            />
+            <p className="text-xs text-muted-foreground">{formatDateFa(date, true)}</p>
           </div>
           <div className="space-y-2">
             <label htmlFor="attendance-session" className="text-sm font-medium">
@@ -310,9 +233,7 @@ function StaffAttendancePage() {
         )}
       </Section>
       <Section
-        title={
-          session ? `فهرست هنرجویان · ${toPersianDigits(roster.length)} نفر` : "فهرست هنرجویان"
-        }
+        title={session ? `فهرست هنرجویان · ${toPersianDigits(roster.length)} نفر` : "فهرست هنرجویان"}
       >
         {loading ? (
           <LoadingRows rows={4} />
@@ -323,6 +244,9 @@ function StaffAttendancePage() {
               void sessions.refetch();
               void enrollments.refetch();
               void profiles.refetch();
+              void absences.refetch();
+              void occurrenceQuery.refetch();
+              void reservationsQuery.refetch();
               void attendance.refetch();
             }}
           />
@@ -335,8 +259,8 @@ function StaffAttendancePage() {
           <LoadingRows rows={4} />
         ) : roster.length === 0 ? (
           <EmptyState
-            title="هنرجویی برای این جلسه ثبت‌نام نکرده است"
-            description="فهرست هنرجویان از ثبت‌نام‌های همین کلاس دریافت می‌شود."
+            title="هنرجویی برای این جلسه ثبت‌نام یا رزرو نکرده است"
+            description="فهرست از ثبت‌نام هفتگی و رزروهای فعال همین جلسه ساخته می‌شود."
           />
         ) : (
           <>
@@ -372,21 +296,18 @@ function StaffAttendancePage() {
               ))}
             </div>
             <div className="space-y-3">
-              {roster.map((student, index) => {
+              {roster.map((entry, index) => {
+                const student = entry.profile;
                 const existing = byStudent.get(String(student.id));
                 const draft = drafts[student.id] ?? {
-                  status: existing?.status ?? "pending",
+                  status: initialStatus(existing?.status, Boolean(entry.notice)),
                   note: existing?.note ?? "",
                 };
                 return (
                   <article key={student.id} className="surface space-y-3 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-3">
-                        <ProfileAvatar
-                          path={student.avatar_path}
-                          name={student.full_name}
-                          className="size-11"
-                        />
+                        <ProfileAvatar path={student.avatar_path} name={student.full_name} className="size-11" />
                         <div className="min-w-0">
                           <p className="font-semibold">
                             {toPersianDigits(index + 1)}. {student.full_name || "هنرجوی بدون نام"}
@@ -396,12 +317,21 @@ function StaffAttendancePage() {
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={`shrink-0 rounded-full border px-2.5 py-1 text-xs ${styles[draft.status]}`}
-                      >
+                      <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs ${styles[draft.status]}`}>
                         {labels[draft.status]}
                       </span>
                     </div>
+                    <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                      {entry.enrolled && <span className="rounded-full bg-muted px-2 py-1">ثبت‌نام هفتگی</span>}
+                      {entry.reserved && <span className="rounded-full bg-bronze-soft px-2 py-1">رزرو این جلسه</span>}
+                    </div>
+                    {entry.notice && (
+                      <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+                        این هنرجو غیبت را از قبل اعلام کرده است.
+                        {entry.notice.description && <span> توضیح: {entry.notice.description}</span>}
+                        {!existing && <span className="block text-xs">برای ثبت نهایی، وضعیت پیش‌فرض را بررسی و ذخیره کنید.</span>}
+                      </div>
+                    )}
                     <div className="grid gap-2 sm:grid-cols-[1fr_1.3fr_auto]">
                       <select
                         aria-label={`وضعیت حضور ${student.full_name ?? ""}`}
@@ -434,9 +364,7 @@ function StaffAttendancePage() {
                       <Button
                         size="sm"
                         disabled={save.isPending}
-                        onClick={() =>
-                          save.mutate({ student, status: draft.status, note: draft.note })
-                        }
+                        onClick={() => save.mutate({ student, status: draft.status, note: draft.note })}
                       >
                         ذخیره
                       </Button>
@@ -453,6 +381,14 @@ function StaffAttendancePage() {
           </>
         )}
       </Section>
+      {session && !loading && !error && (
+        <AttendanceAdjustments
+          classId={selectedId}
+          date={date}
+          roster={roster}
+          attendanceByStudent={byStudent}
+        />
+      )}
     </>
   );
 }

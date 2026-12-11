@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Bell,
+  CalendarCheck2,
   CalendarDays,
   CalendarX2,
   CreditCard,
@@ -70,6 +71,7 @@ function StudentHome() {
       <div className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { to: "/app/student/schedule", label: "انتخاب کلاس", icon: CalendarDays },
+          { to: "/app/student/reservations", label: "رزرو جلسه", icon: CalendarCheck2 },
           { to: "/app/student/absences", label: "اعلام غیبت", icon: CalendarX2 },
           { to: "/app/student/payments", label: "پرداخت‌ها", icon: CreditCard },
           { to: "/app/student/portfolio", label: "پرونده هنری", icon: Palette },

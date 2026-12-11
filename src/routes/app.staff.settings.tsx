@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageHeader, Section } from "@/components/app/PageHeader";
 import { PaymentInfoView } from "@/components/app/PaymentInfoCard";
 import { ErrorState, LoadingRows, SetupNotice } from "@/components/app/states";
+import { RateSettingsSection } from "@/components/staff/RateSettingsSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,6 +78,7 @@ function StaffSettingsPage() {
         <>
           <TeacherContactSection values={settings.data.values} />
           <GroupPaymentSection values={settings.data.values} />
+          <RateSettingsSection values={settings.data.values} />
         </>
       )}
 

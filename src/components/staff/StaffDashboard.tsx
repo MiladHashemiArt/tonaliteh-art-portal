@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FolderOpen,
   Users,
+  CalendarCheck2,
   CalendarDays,
   CalendarX2,
 } from "lucide-react";
@@ -42,6 +43,12 @@ export function StaffDashboard() {
   ];
 
   const actions = [
+    {
+      to: "/app/staff/sessions",
+      label: "انتشار و رزرو جلسات",
+      description: "ظرفیت، وضعیت رزرو و فهرست رزروکنندگان",
+      icon: CalendarCheck2,
+    },
     {
       to: "/app/staff/attendance",
       label: "ثبت حضور و غیاب",

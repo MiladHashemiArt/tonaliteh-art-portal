@@ -1,5 +1,6 @@
 import type { AppRole } from "./roles";
 import { DEFAULT_TEACHER_NAME } from "./roles";
+import { toLatinDigits } from "./persian";
 import { isValidPhone, normalizeDigits } from "./validation";
 
 export type SettingKey =
@@ -221,11 +222,16 @@ export function ratesFromSettings(settings: Settings): RateForm {
   };
 }
 
+/** Normalize digits and grouping without discarding meaningful characters such as a minus sign. */
+function cleanRate(value: string): string {
+  return toLatinDigits(value).trim().replace(/[\s,،٬]/g, "");
+}
+
 /** Each rate is optional; when filled it must be a whole toman amount above zero. */
 export function validateRates(form: RateForm): RateErrors {
   const errors: RateErrors = {};
   for (const k of RATE_KEYS) {
-    const v = normalizeDigits(form[k]).replace(/[,،٬]/g, "");
+    const v = cleanRate(form[k]);
     if (!v) continue;
     if (!/^\d+$/.test(v) || Number(v) <= 0 || Number(v) > 1_000_000_000)
       errors[k] = "نرخ باید عدد صحیح بیشتر از صفر (به تومان) باشد.";
@@ -234,6 +240,8 @@ export function validateRates(form: RateForm): RateErrors {
 }
 
 export function normalizeRates(form: RateForm): RateForm {
-  const clean = (v: string) => normalizeDigits(v).replace(/[,،٬]/g, "");
-  return { rate_extra_slot: clean(form.rate_extra_slot), rate_overtime_hour: clean(form.rate_overtime_hour) };
+  return {
+    rate_extra_slot: cleanRate(form.rate_extra_slot),
+    rate_overtime_hour: cleanRate(form.rate_overtime_hour),
+  };
 }

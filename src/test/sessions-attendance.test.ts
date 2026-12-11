@@ -82,6 +82,15 @@ describe("extra attendance billing", () => {
     const e = validateAdjustment({ student_id: "a", type: "overtime", quantity: "1", unit_rate: "", note: "" });
     expect(e.unit_rate).toBeDefined();
     expect(validateRates({ rate_extra_slot: "", rate_overtime_hour: "" })).toEqual({});
-    expect(validateRates({ rate_extra_slot: "-5", rate_overtime_hour: "" }).rate_extra_slot).toBeDefined();
+  });
+  it.each(["-5", "−5", "۵-", "1.5", "1_000", "0", "1000000001"])(
+    "rejects a non-positive, fractional, malformed or excessive teacher rate: %s",
+    (rate) => {
+      expect(validateRates({ rate_extra_slot: rate, rate_overtime_hour: "" }).rate_extra_slot).toBeDefined();
+      expect(validateRates({ rate_extra_slot: "", rate_overtime_hour: rate }).rate_overtime_hour).toBeDefined();
+    },
+  );
+  it("accepts positive whole-toman rates with Persian digits and thousands separators", () => {
+    expect(validateRates({ rate_extra_slot: "۲۵۰٬۰۰۰", rate_overtime_hour: "100,000" })).toEqual({});
   });
 });
